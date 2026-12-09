@@ -32,6 +32,7 @@ git clone https://github.com/medicoforever/dnb-thesis-stats-skill.git ~/.gemini/
 ```
 
 ## Key Safeguards Built Into the Prompts
+- **Flexible 2-AI Model & Thinking-Tier Policy**: Recommends cross-family pairing (best) or two distinct same-family models (e.g., Gemini 4 Neon + Gemini 4 Hydrogen), while permitting same-model execution with the highest thinking tier on the Reviewer and one thinking tier below on the Generator.
 - **Stage 0 SAP Lock**: Audits raw data and locks exclusions/groupings/table list *before* generating `.docx`.
 - **Local Execution**: Runs Python locally in the workspace (no Google Colab dependency).
 - **Anti-Scope-Creep Reviewer**: Separates Tier 1 math/assumption errors from out-of-scope extras and forbids regression demands on small event counts.

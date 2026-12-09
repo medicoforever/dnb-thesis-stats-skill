@@ -32,17 +32,23 @@ Orchestrates a **2-AI Generator + Scope-Locked Reviewer** pipeline locally on th
 
 ## Model Selection & Dual-AI Setup
 
-Before starting Stage 1, check whether the user specified preferred models for the **Generator** and **Reviewer** roles. If not specified and the user wants a choice, ask briefly (or default cleanly):
+Before starting Stage 1, check whether the user specified preferred models for the **Generator** and **Reviewer** roles. If not specified, offer optional model selection (via `ask_question` or `swarm(action="models")` in Swarm mode) using this **Model-Pairing & Thinking-Tier Policy**:
+
+1. **Best (Recommended) — Different Model Families**: Pair two distinct model families (e.g., Gemini + Claude, or Claude + GPT) across Generator and Reviewer to eliminate shared blind spots.
+2. **Next Best — Same Family, Different Models**: If staying within one provider/family, pair two distinct models (e.g., **Gemini 4 Neon** and **Gemini 4 Hydrogen**, or `pro` + `flash`).
+3. **Same Model (Permitted)**: Using the exact same model for both Generator and Reviewer **MUST be permitted** whenever the user chooses it or only one model is available. In that case:
+   - Inform the user briefly that using a different model family (or at least a different model in the same family, such as Gemini 4 Neon + Gemini 4 Hydrogen) produces the best results.
+   - Apply **Asymmetric Thinking Tiers**: assign the **highest thinking tier** (e.g., `xhigh` / `high` / `pro`) to the **Reviewer** role, and assign **one thinking tier below** (e.g., `high` / `medium` / `flash`) to the **Generator/Worker** role so the Reviewer catches subtle math/consistency flaws while the Generator stays focused and avoids over-engineering.
 
 - **Execution Mode A — Swarm Mode** (when `/swarm` is active or the user requests swarm agents):
-  1. Call `swarm(action="models")` to inspect available models and `swarm(action="title", title="DNB Thesis Statistical Analysis")`.
-  2. Spawn `generator` via `swarm(action="add", name="generator", model=<generator_model>, workspace="inherit", brief=...)` using [prompts/01_create_statistical_analysis.md](./prompts/01_create_statistical_analysis.md).
-  3. After Stage 1 completes, spawn `reviewer` via `swarm(action="add", name="reviewer", model=<reviewer_model>, workspace="inherit", brief=...)` using [prompts/02_statistical_analysis_reviewer.md](./prompts/02_statistical_analysis_reviewer.md).
+  1. Call `swarm(action="models")` to inspect available models (including thinking tiers where listed) and `swarm(action="title", title="DNB Thesis Statistical Analysis")`.
+  2. Spawn `generator` via `swarm(action="add", name="generator", model=<generator_model>, workspace="inherit", brief=...)` using [prompts/01_create_statistical_analysis.md](./prompts/01_create_statistical_analysis.md) (one tier below Reviewer when using the same base model).
+  3. After Stage 1 completes, spawn `reviewer` via `swarm(action="add", name="reviewer", model=<reviewer_model>, workspace="inherit", brief=...)` using [prompts/02_statistical_analysis_reviewer.md](./prompts/02_statistical_analysis_reviewer.md) (highest thinking tier available).
   4. Relay only **Tier 1** and approved **Tier 2** feedback to `generator` via the board using [prompts/03_feedback_code_rectifier.md](./prompts/03_feedback_code_rectifier.md) (max **2 review rounds**). Kill/close workers only after final verification.
 
 - **Execution Mode B — Subagent Mode** (default lean mode outside `/swarm`):
-  1. Coordinator (or `invoke_subagent` with `TypeName="self"`, `Role="Biostats Generator"`, `Model=<generator_model or 'inherit'>`) runs Stage 0 and Stage 1 locally.
-  2. Spawn an independent **Reviewer** via `invoke_subagent` (`TypeName="self"` if it needs Python verification against the CSV, or `TypeName="research"`, `Role="DNB Biostatistical Reviewer"`, `Model=<reviewer_model or 'pro'>`) with [prompts/02_statistical_analysis_reviewer.md](./prompts/02_statistical_analysis_reviewer.md).
+  1. Coordinator (or `invoke_subagent` with `TypeName="self"`, `Role="Biostats Generator"`, `Model=<generator_model or 'inherit'>`) runs Stage 0 and Stage 1 locally (one thinking tier below Reviewer if selectable).
+  2. Spawn an independent **Reviewer** via `invoke_subagent` (`TypeName="self"` if it needs Python verification against the CSV, or `TypeName="research"`, `Role="DNB Biostatistical Reviewer"`, `Model=<reviewer_model or 'pro'>`) with [prompts/02_statistical_analysis_reviewer.md](./prompts/02_statistical_analysis_reviewer.md) (highest thinking tier available).
   3. Coordinator triages the reviewer report using [prompts/03_feedback_code_rectifier.md](./prompts/03_feedback_code_rectifier.md), applies only verified Tier 1/2 surgical fixes locally, re-runs, and stops after **max 2 review rounds**.
 
 ---
